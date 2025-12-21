@@ -56,7 +56,7 @@ export const formatRelativeTime = (dateString) => {
  * @param {number} meters - Distance in meters
  * @returns {string} Formatted distance
  */
-export const formatDistance = (meters) => {
+export const formatDistanceMeters = (meters) => {
   if (meters === null || meters === undefined) return '';
   
   if (meters < 1000) {

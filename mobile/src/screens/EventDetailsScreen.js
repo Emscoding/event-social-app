@@ -13,7 +13,7 @@ import { LoadingSpinner } from '../components/LoadingSpinner';
 import { useLocation } from '../hooks/useLocation';
 import { post, get } from '../services/api';
 import { ENDPOINTS, COLORS, LOCATION_CONFIG } from '../utils/constants';
-import { formatDate, formatTime, formatDistance, calculateDistance } from '../utils/formatters';
+import { formatDate, formatTime, formatDistanceMeters, calculateDistance } from '../utils/formatters';
 
 export const EventDetailsScreen = ({ route }) => {
   const { event: initialEvent } = route.params;
@@ -141,7 +141,7 @@ export const EventDetailsScreen = ({ route }) => {
                 </Text>
                 {event.distance !== undefined && (
                   <Text style={styles.distanceText}>
-                    {formatDistance(event.distance)} away
+                    {formatDistanceMeters(event.distance)} away
                   </Text>
                 )}
               </View>

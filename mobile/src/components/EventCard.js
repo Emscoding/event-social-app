@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { COLORS } from '../utils/constants';
-import { formatDate, formatTime, formatDistance } from '../utils/formatters';
+import { formatDate, formatTime, formatDistanceMeters } from '../utils/formatters';
 
 export const EventCard = ({ event, onPress }) => {
   const imageUrl = event.imageUrl || event.image?.url || 'https://via.placeholder.com/400x200';
@@ -37,7 +37,7 @@ export const EventCard = ({ event, onPress }) => {
           <View style={styles.infoRow}>
             <Text style={styles.icon}>📍</Text>
             <Text style={styles.infoText}>
-              {formatDistance(event.distance)} away
+              {formatDistanceMeters(event.distance)} away
             </Text>
           </View>
         )}
