@@ -1,213 +1,194 @@
 # Event Social App
 
-Complete event-based social networking ecosystem with real-time location tracking.
+🎉 **Production-ready backend for location-based event social networking**
 
-## 🚀 Project Overview
+Connect with people at events through real-time location tracking, proximity-based messaging, and privacy-first design.
 
-EventSocial is a comprehensive platform that helps people connect at events. The project includes:
+## 🚀 Features
 
-1. **Backend API** - Node.js/Express server with MongoDB
-2. **Admin Dashboard** - React web app for platform management
-3. **Landing Page** - Next.js marketing website
-4. **Mobile App** (Coming Soon) - React Native mobile application
+- **Event Discovery**: Find nearby events via Eventbrite API
+- **Smart Check-ins**: Check in to events within 20km radius
+- **Real-Time Map**: See attendees on a live map (Uber-style)
+- **Proximity Messaging**: Message people at the same event when nearby
+- **Privacy First**: Location fuzzing, user blocking, 18+ age verification
+- **Real-Time Updates**: WebSocket support for live location and messages
 
-## 📁 Repository Structure
+## 📦 Project Structure
 
 ```
 event-social-app/
-├── backend/              # Backend API (Node.js + Express)
-├── admin-dashboard/      # Admin Dashboard (React + Vite)
-├── landing-page/         # Landing Page (Next.js)
-└── README.md            # This file
+├── backend/          # Production-ready Node.js API (✅ Complete)
+│   ├── src/          # Application source code
+│   ├── database/     # Database schema and migrations
+│   ├── scripts/      # Deployment and maintenance scripts
+│   └── docs/         # Complete documentation
+└── mobile/           # React Native mobile app (Coming soon)
 ```
 
-## 🎯 Features
+## 🏃 Quick Start
 
 ### Backend API
-- User authentication (JWT)
-- Admin dashboard API
-- User & event management
-- Real-time analytics
-- Moderation tools
-- Rate limiting & security
 
-### Admin Dashboard
-- Dashboard with real-time stats
-- User management (view, suspend, delete)
-- Event monitoring
-- Analytics & charts
-- Moderation tools
-- Settings configuration
-
-### Landing Page
-- Beautiful hero section
-- Feature showcase
-- How it works guide
-- App screenshots
-- User testimonials
-- Download CTAs
-- Legal pages (Privacy, Terms, About)
-
-## 🛠️ Tech Stack
-
-### Backend
-- Node.js & Express
-- MongoDB & Mongoose
-- JWT Authentication
-- Redis (optional)
-- Helmet & CORS
-
-### Admin Dashboard
-- React 18
-- Vite
-- Tailwind CSS
-- Recharts
-- React Router
-- Axios
-
-### Landing Page
-- Next.js 14
-- React 18
-- Tailwind CSS
-- Framer Motion
-- React Icons
-
-## 🚦 Getting Started
-
-### Prerequisites
-- Node.js 18+
-- MongoDB
-- Git
-
-### Quick Start
-
-1. **Clone the repository**
-```bash
-git clone https://github.com/Emscoding/event-social-app.git
-cd event-social-app
-```
-
-2. **Setup Backend**
 ```bash
 cd backend
+
+# Option 1: Docker (Recommended)
+npm run docker:up
+docker exec -it backend-app-1 npm run migrate
+
+# Option 2: Local Development
 npm install
 cp .env.example .env
-# Edit .env with your configuration
+# Edit .env with your settings
+npm run migrate
 npm run dev
+
+# Access API
+curl http://localhost:3000/api/health
 ```
 
-3. **Setup Admin Dashboard**
-```bash
-cd admin-dashboard
-npm install
-npm run dev
-```
-
-4. **Setup Landing Page**
-```bash
-cd landing-page
-npm install
-npm run dev
-```
+See [backend/README.md](./backend/README.md) for complete documentation.
 
 ## 📚 Documentation
 
-Each component has its own detailed README:
+- **[API Documentation](./backend/API.md)** - Complete REST API reference
+- **[Deployment Guide](./backend/DEPLOYMENT.md)** - Production deployment instructions
+- **[Launch Checklist](./backend/LAUNCH_CHECKLIST.md)** - Pre-launch verification
+- **[Security Guide](./backend/SECURITY.md)** - Security best practices
+- **[Mapbox Token](./backend/MAPBOX_TOKEN.md)** - Map integration guide
 
-- [Backend API Documentation](./backend/README.md)
-- [Admin Dashboard Documentation](./admin-dashboard/README.md)
-- [Landing Page Documentation](./landing-page/README.md)
+## 🛠️ Tech Stack
 
-## 🔐 Security
+**Backend:**
+- Node.js 18+ with Express
+- PostgreSQL 14+ with PostGIS (geospatial queries)
+- Redis 7+ (caching & sessions)
+- Socket.IO (real-time features)
+- JWT authentication
+- Docker & Docker Compose
+- PM2 (process management)
 
-- JWT-based authentication
-- Password hashing with bcrypt
-- Rate limiting on API endpoints
-- Helmet security headers
-- CORS configuration
-- Input validation
+**Upcoming Mobile:**
+- React Native
+- Mapbox for maps
+- Socket.IO client
+- AsyncStorage
+
+## ✨ Key Features
+
+### Location & Privacy
+- Real locations fuzzed by 75m for privacy
+- Users can disable location sharing
+- Block users to prevent interactions
+- Age verification (18+ only)
+
+### Events & Check-ins
+- Search events by location (25 mile radius)
+- Check in when within 20km of event
+- Auto check-out after 4 hours of inactivity
+- See nearby users at same event
+
+### Messaging
+- Message users at same event
+- Proximity-based messaging (1 mile radius)
+- Messages auto-expire after 24 hours
+- Privacy controls for who can message you
+
+### Real-Time
+- Live location updates via WebSocket
+- Real-time check-in notifications
+- Typing indicators
+- Online/offline status
+
+## 🔒 Security
+
+- JWT with refresh tokens
+- bcrypt password hashing
+- Rate limiting on all endpoints
+- Input validation with express-validator
 - SQL injection prevention
-- XSS protection
+- XSS protection with Helmet.js
+- HTTPS enforced in production
 
-## 🧪 Testing
+## 🚀 Deployment
 
 ```bash
-# Backend tests
+# Docker deployment
 cd backend
-npm test
+npm run docker:build
+npm run docker:up
 
-# Admin Dashboard
-cd admin-dashboard
-npm run test
+# Traditional deployment with PM2
+npm run pm2:start
 
-# Landing Page
-cd landing-page
-npm run test
+# Health check
+curl http://your-domain.com/api/health
 ```
 
-## 📦 Deployment
+See [DEPLOYMENT.md](./backend/DEPLOYMENT.md) for detailed instructions.
 
-### Backend
-Deploy to:
-- Heroku
-- AWS EC2
-- DigitalOcean
-- Railway
+## 📊 API Endpoints
 
-### Admin Dashboard
-Deploy to:
-- Vercel
-- Netlify
-- AWS S3 + CloudFront
+**Authentication:**
+- `POST /api/auth/register` - Register new user
+- `POST /api/auth/login` - Login
+- `GET /api/auth/me` - Get current user
 
-### Landing Page
-Deploy to:
-- Vercel (recommended)
-- Netlify
-- AWS Amplify
+**Events:**
+- `GET /api/events/search` - Search nearby events
+- `GET /api/events/:eventId` - Get event details
+- `GET /api/events/:eventId/attendees` - Get attendees
 
-## 🗺️ Roadmap
+**Check-ins:**
+- `POST /api/checkins/:eventId` - Check in to event
+- `GET /api/checkins/my` - Get my active check-ins
+- `PUT /api/checkins/location` - Update location
 
-- [x] Backend API with admin routes
-- [x] Admin Dashboard web app
-- [x] Landing Page website
-- [ ] Mobile app (React Native)
-- [ ] Push notifications
-- [ ] Payment integration
-- [ ] Advanced analytics
-- [ ] Multi-language support
+**Messages:**
+- `POST /api/messages` - Send message
+- `GET /api/messages/:userId` - Get conversation
+- `GET /api/messages/conversations` - Get all conversations
+
+See [API.md](./backend/API.md) for complete API documentation.
+
+## 🎯 Development Status
+
+- ✅ **Backend API** - Production ready (43 files)
+- ✅ **Database Schema** - Complete with PostGIS
+- ✅ **Authentication** - JWT with refresh tokens
+- ✅ **Real-Time** - WebSocket implementation
+- ✅ **Documentation** - Comprehensive guides
+- ✅ **Docker** - Production deployment ready
+- 🔄 **Mobile App** - Coming soon
+- 🔄 **Admin Dashboard** - Planned
 
 ## 🤝 Contributing
 
 1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+2. Create a feature branch
+3. Make your changes
+4. Test thoroughly
+5. Submit a pull request
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## 👥 Team
-
-- Backend Development
-- Frontend Development
-- Mobile Development
-- UI/UX Design
-
-## 📞 Contact
-
-- Website: https://eventsocial.com
-- Email: hello@eventsocial.com
-- Twitter: @eventsocial
+MIT License - see LICENSE file for details
 
 ## 🙏 Acknowledgments
 
-- All contributors
-- Open source community
-- Beta testers
+- Eventbrite API for event data
+- Mapbox for mapping (token included)
+- PostGIS for geospatial queries
+- All open-source contributors
+
+## 📧 Support
+
+For issues and questions:
+- GitHub Issues
+- Documentation in `/backend` folder
 
 ---
 
-Made with ❤️ by the EventSocial Team
+**Status**: Backend production-ready ✅ | Mobile app in development 🔄
+
+Built with ❤️ by Emscoding

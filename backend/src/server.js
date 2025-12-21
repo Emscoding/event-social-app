@@ -1,106 +1,158 @@
 import express from 'express';
+import { createServer } from 'http';
+import { Server } from 'socket.io';
 import cors from 'cors';
 import helmet from 'helmet';
-import morgan from 'morgan';
 import dotenv from 'dotenv';
-import rateLimit from 'express-rate-limit';
-import { connectDB, getDBHealth } from './config/database.js';
-import authRoutes from './routes/auth.js';
-import adminRoutes from './routes/admin.js';
+
+import config from './config/index.js';
+import logger from './utils/logger.js';
+import routes from './routes/index.js';
+import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { apiLimiter } from './middleware/rateLimiter.js';
+import redisService from './services/redisService.js';
+import notificationService from './services/notificationService.js';
+import SocketHandler from './websocket/socketHandler.js';
+import cleanupJobs from './jobs/cleanup.js';
+import { closePool } from '../database/db.js';
 
 // Load environment variables
 dotenv.config();
 
-// Initialize Express app
+// Create Express app
 const app = express();
-const PORT = process.env.PORT || 5000;
+const httpServer = createServer(app);
 
-// Connect to database
-connectDB();
+// Create Socket.IO server
+const io = new Server(httpServer, {
+  cors: {
+    origin: process.env.CORS_ORIGIN || '*',
+    methods: ['GET', 'POST'],
+  },
+});
 
-// Middleware
-app.use(helmet()); // Security headers
-app.use(cors()); // Enable CORS
-app.use(morgan('dev')); // Logging
-app.use(express.json()); // Parse JSON bodies
-app.use(express.urlencoded({ extended: true })); // Parse URL-encoded bodies
+// Security middleware
+app.use(helmet());
+app.use(cors());
+
+// Body parsing middleware
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Request logging middleware
+app.use((req, res, next) => {
+  const start = Date.now();
+  
+  res.on('finish', () => {
+    const duration = Date.now() - start;
+    logger.logRequest(req, res, duration);
+  });
+  
+  next();
+});
 
 // Rate limiting
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: parseInt(process.env.API_RATE_LIMIT) || 100,
-  message: 'Too many requests from this IP, please try again later.'
-});
+app.use('/api', apiLimiter);
 
-app.use('/api/', limiter);
-
-// Admin routes have stricter rate limiting
-const adminLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 50,
-  message: 'Too many admin requests, please try again later.'
-});
-
-app.use('/api/admin', adminLimiter);
-
-// Routes
-app.use('/api/auth', authRoutes);
-app.use('/api/admin', adminRoutes);
-
-// Health check endpoint
-app.get('/api/health', (req, res) => {
-  const dbHealth = getDBHealth();
-  
-  res.json({
-    success: true,
-    message: 'Server is running',
-    data: {
-      server: 'online',
-      timestamp: new Date().toISOString(),
-      database: dbHealth
-    }
-  });
-});
-
-// Root endpoint
-app.get('/', (req, res) => {
-  res.json({
-    success: true,
-    message: 'Event Social App API',
-    version: '1.0.0',
-    endpoints: {
-      health: '/api/health',
-      auth: '/api/auth',
-      admin: '/api/admin'
-    }
-  });
-});
+// API routes
+app.use('/api', routes);
 
 // 404 handler
-app.use((req, res) => {
-  res.status(404).json({
-    success: false,
-    message: 'Endpoint not found'
+app.use(notFoundHandler);
+
+// Error handler (must be last)
+app.use(errorHandler);
+
+// Initialize WebSocket handler
+const socketHandler = new SocketHandler(io);
+
+// Initialize notification service with Socket.IO
+notificationService.initialize(io);
+
+// Graceful shutdown handler
+const gracefulShutdown = async (signal) => {
+  logger.info(`${signal} received, starting graceful shutdown...`);
+  
+  // Stop accepting new connections
+  httpServer.close(() => {
+    logger.info('HTTP server closed');
   });
+  
+  try {
+    // Stop cleanup jobs
+    cleanupJobs.stop();
+    
+    // Close Redis connection
+    await redisService.disconnect();
+    
+    // Close database pool
+    await closePool();
+    
+    logger.info('Graceful shutdown completed');
+    process.exit(0);
+  } catch (error) {
+    logger.error('Error during shutdown:', error);
+    process.exit(1);
+  }
+};
+
+// Handle shutdown signals
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+
+// Handle uncaught errors
+process.on('uncaughtException', (error) => {
+  logger.error('Uncaught Exception:', error);
+  gracefulShutdown('uncaughtException');
 });
 
-// Error handler
-app.use((err, req, res, next) => {
-  console.error('Server error:', err);
-  
-  res.status(err.status || 500).json({
-    success: false,
-    message: err.message || 'Internal server error',
-    ...(process.env.NODE_ENV === 'development' && { stack: err.stack })
-  });
+process.on('unhandledRejection', (reason, promise) => {
+  logger.error('Unhandled Rejection at:', promise, 'reason:', reason);
+  gracefulShutdown('unhandledRejection');
 });
 
 // Start server
-app.listen(PORT, () => {
-  console.log(`\n🚀 Server running on port ${PORT}`);
-  console.log(`📍 Environment: ${process.env.NODE_ENV || 'development'}`);
-  console.log(`🔗 API URL: http://localhost:${PORT}`);
-  console.log(`💚 Health check: http://localhost:${PORT}/api/health\n`);
-});
+const startServer = async () => {
+  try {
+    // Connect to Redis
+    await redisService.connect();
+    logger.info('Redis connected');
+    
+    // Start cleanup jobs
+    cleanupJobs.start();
+    
+    // Start HTTP server
+    httpServer.listen(config.port, () => {
+      logger.info(`
+╔═══════════════════════════════════════════════════════╗
+║                                                       ║
+║   Event Social App Backend                           ║
+║                                                       ║
+║   Environment: ${config.env.padEnd(36)}║
+║   Port:        ${config.port.toString().padEnd(36)}║
+║   API:         http://localhost:${config.port}/api${' '.repeat(17)}║
+║   Health:      http://localhost:${config.port}/api/health${' '.repeat(11)}║
+║                                                       ║
+║   Status:      🟢 Running                             ║
+║                                                       ║
+╚═══════════════════════════════════════════════════════╝
+      `);
+      
+      if (config.isDevelopment()) {
+        logger.info('Development mode - verbose logging enabled');
+      }
+      
+      if (!process.env.EVENTBRITE_API_TOKEN) {
+        logger.warn('⚠️  Eventbrite API token not configured - using mock data');
+      }
+    });
+  } catch (error) {
+    logger.error('Failed to start server:', error);
+    process.exit(1);
+  }
+};
+
+// Start the server
+startServer();
 
 export default app;

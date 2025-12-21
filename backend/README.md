@@ -1,302 +1,263 @@
-# Event Social App - Backend API
+# Event Social App - Backend
 
-Backend API for the Event Social App with admin dashboard support.
+Production-ready backend for a location-based event social networking application.
 
-## Features
+## 🚀 Features
 
-- User authentication (register/login)
-- Admin dashboard API
-- User management
-- Event monitoring
-- Real-time analytics
-- Moderation tools
-- Role-based access control
-- Rate limiting
-- Audit logging
+- **Event Discovery**: Search nearby events via Eventbrite API integration
+- **Location-Based Check-ins**: Check in to events within 20km radius
+- **Real-Time Map**: See other attendees on a live map (Uber-style)
+- **Proximity Messaging**: Message users at the same event when nearby
+- **Privacy Controls**: Location fuzzing, blocking, age verification (18+)
+- **WebSocket Support**: Real-time updates for locations and messages
+- **Production Ready**: Docker, PM2, health checks, logging, monitoring
 
-## Tech Stack
+## 📋 Prerequisites
 
-- Node.js & Express
-- MongoDB & Mongoose
-- JWT authentication
-- Redis (optional)
-- Rate limiting
-- Helmet security
+- Node.js 18+ 
+- PostgreSQL 14+ with PostGIS extension
+- Redis 7+
+- Docker & Docker Compose (optional)
 
-## Setup
+## 🏗️ Quick Start
 
-### Prerequisites
+### Option 1: Docker (Recommended)
 
-- Node.js 18+
-- MongoDB (local or cloud)
-- Redis (optional)
-
-### Installation
-
-1. Install dependencies:
 ```bash
-npm install
-```
+# Clone repository
+git clone <repo-url>
+cd event-social-app/backend
 
-2. Configure environment:
-```bash
+# Configure environment
 cp .env.example .env
 # Edit .env with your settings
+
+# Start all services
+npm run docker:up
+
+# Run migrations
+docker exec -it backend-app-1 npm run migrate
+
+# View logs
+npm run docker:logs
 ```
 
-3. Start MongoDB:
-```bash
-# If using local MongoDB
-mongod
-```
+The API will be available at `http://localhost:3000/api`
 
-4. Run the server:
+### Option 2: Local Development
+
 ```bash
-# Development mode
+# Install dependencies
+npm install
+
+# Configure environment
+cp .env.example .env
+# Edit .env with your database and Redis URLs
+
+# Run migrations
+npm run migrate
+
+# Start development server
 npm run dev
-
-# Production mode
-npm start
 ```
 
-## Environment Variables
+## 🔧 Configuration
 
-```env
-PORT=5000
-NODE_ENV=development
+### Environment Variables
 
-# Database
-MONGODB_URI=mongodb://localhost:27017/event-social-app
+See `.env.example` for all available configuration options.
 
-# JWT
-JWT_SECRET=your-secret-key-here
-JWT_EXPIRES_IN=7d
-ADMIN_JWT_SECRET=your-admin-secret-key
+**Required:**
+- `DATABASE_URL`: PostgreSQL connection string
+- `REDIS_URL`: Redis connection string
+- `JWT_SECRET`: Secret for JWT tokens (64+ characters)
+- `JWT_REFRESH_SECRET`: Secret for refresh tokens (64+ characters)
 
-# Admin Credentials
-ADMIN_EMAIL=admin@eventsocial.com
-ADMIN_PASSWORD=changeme123
+**Optional:**
+- `EVENTBRITE_API_TOKEN`: For real event data (uses mock data if not set)
+- `PORT`: Server port (default: 3000)
+- Location settings, messaging settings, security settings
 
-# API
-API_RATE_LIMIT=100
+### Database Setup
+
+The database uses PostGIS for geospatial queries:
+
+```bash
+# Run migrations to create schema
+npm run migrate
 ```
 
-## API Endpoints
+This creates:
+- Users with privacy settings
+- Events with spatial indexing
+- Check-ins and locations
+- Messages with auto-expiry
+- Blocks for privacy
+- Audit logs
 
-### Public Routes
+## 📚 API Documentation
 
-#### Health Check
-```
-GET /api/health
-```
+See [API.md](./API.md) for complete API documentation.
 
-#### Authentication
-```
-POST /api/auth/register
-POST /api/auth/login
-```
+### Quick Reference
 
-### Admin Routes (Protected)
+**Authentication:**
+- `POST /api/auth/register` - Register new user
+- `POST /api/auth/login` - Login
+- `GET /api/auth/me` - Get current user
 
-All admin routes require `Authorization: Bearer <token>` header with admin JWT.
+**Events:**
+- `GET /api/events/search` - Search events by location
+- `GET /api/events/:eventId` - Get event details
+- `GET /api/events/:eventId/attendees` - Get attendees
 
-#### Dashboard Stats
-```
-GET /api/admin/stats
-```
+**Check-ins:**
+- `POST /api/checkins/:eventId` - Check in to event
+- `DELETE /api/checkins/:eventId` - Check out
+- `GET /api/checkins/my` - Get my active check-ins
+- `PUT /api/checkins/location` - Update location
 
-Returns:
-- Total users
-- Active users today
-- New users this week
-- Total events
-- Active events today
-- Messages sent today
-- Growth percentage
-- Recent activity
+**Messages:**
+- `POST /api/messages` - Send message
+- `GET /api/messages/:userId` - Get conversation
+- `GET /api/messages/conversations` - Get all conversations
 
-#### User Management
-```
-GET /api/admin/users
-GET /api/admin/users/:id
-PUT /api/admin/users/:id/suspend
-PUT /api/admin/users/:id/unsuspend
-DELETE /api/admin/users/:id
-```
+**Users:**
+- `GET /api/users/:userId` - Get user profile
+- `PUT /api/users/profile` - Update profile
+- `PUT /api/users/privacy` - Update privacy settings
+- `POST /api/users/:userId/block` - Block user
 
-Query parameters for `GET /api/admin/users`:
-- `page` - Page number (default: 1)
-- `limit` - Results per page (default: 20)
-- `search` - Search by username, email, name
-- `status` - Filter by status (active, suspended)
-- `sortBy` - Sort field (default: createdAt)
-- `sortOrder` - asc or desc (default: desc)
+## 🔌 WebSocket Events
 
-#### Event Management
-```
-GET /api/admin/events
-GET /api/admin/events/:id
-DELETE /api/admin/events/:id
-```
-
-Query parameters for `GET /api/admin/events`:
-- `page` - Page number
-- `limit` - Results per page
-- `search` - Search by title, description
-- `category` - Filter by category
-- `startDate` - Filter by start date
-- `endDate` - Filter by end date
-
-#### Moderation
-```
-GET /api/admin/reports
-```
-
-Returns list of reported users with report counts and details.
-
-#### Analytics
-```
-GET /api/admin/analytics/user-growth?days=30
-GET /api/admin/analytics/event-categories
-GET /api/admin/analytics/message-volume?days=30
-```
-
-## Creating an Admin User
-
-### Option 1: Direct Database Insert
-
-Connect to MongoDB and create an admin user:
+Connect to WebSocket with JWT token:
 
 ```javascript
-// In MongoDB shell or using a script
-db.users.insertOne({
-  username: "admin",
-  email: "admin@eventsocial.com",
-  password: "$2a$10$...", // bcrypt hash of password
-  role: "admin",
-  status: "active",
-  profile: {
-    firstName: "Admin",
-    lastName: "User"
-  },
-  createdAt: new Date(),
-  updatedAt: new Date()
+const socket = io('http://localhost:3000', {
+  auth: { token: 'your-jwt-token' }
 });
 ```
 
-### Option 2: Register then Promote
+**Events:**
+- `join_event` - Join event room
+- `leave_event` - Leave event room
+- `update_location` - Update real-time location
+- `user_checked_in` - User checked in notification
+- `location_update` - User location updated
+- `new_message` - New message received
+- `typing_start` / `typing_stop` - Typing indicators
 
-1. Register a normal user via `/api/auth/register`
-2. Update the user role in database:
-```javascript
-db.users.updateOne(
-  { email: "youremail@example.com" },
-  { $set: { role: "admin" } }
-);
-```
+## 🏭 Production Deployment
 
-## Security Features
+See [DEPLOYMENT.md](./DEPLOYMENT.md) for detailed deployment instructions.
 
-- JWT-based authentication
-- Role-based access control
-- Rate limiting (100 requests per 15 min)
-- Admin route rate limiting (50 requests per 15 min)
-- Helmet security headers
-- Password hashing with bcrypt
-- Audit logging for admin actions
-- Soft delete for users
-
-## Development
-
-### Project Structure
-
-```
-backend/
-├── src/
-│   ├── config/
-│   │   └── database.js
-│   ├── middleware/
-│   │   └── adminAuth.js
-│   ├── models/
-│   │   ├── User.js
-│   │   ├── Event.js
-│   │   └── Message.js
-│   ├── routes/
-│   │   ├── auth.js
-│   │   └── admin.js
-│   └── server.js
-├── package.json
-└── .env
-```
-
-### Adding New Routes
-
-1. Create route file in `src/routes/`
-2. Import in `server.js`
-3. Add route with `app.use('/api/routename', routeHandler)`
-
-## Error Handling
-
-All endpoints return consistent JSON responses:
-
-Success:
-```json
-{
-  "success": true,
-  "message": "Operation successful",
-  "data": { ... }
-}
-```
-
-Error:
-```json
-{
-  "success": false,
-  "message": "Error description"
-}
-```
-
-## Audit Logging
-
-Admin actions are logged with:
-- Admin user ID
-- Action type
-- Timestamp
-- Details (user ID, reason, etc.)
-
-Currently logs to console. Implement database logging as needed.
-
-## Rate Limiting
-
-- General API: 100 requests per 15 minutes
-- Admin API: 50 requests per 15 minutes
-- Configurable via `API_RATE_LIMIT` environment variable
-
-## Production Deployment
-
-1. Set `NODE_ENV=production`
-2. Use strong JWT secrets
-3. Configure MongoDB connection (MongoDB Atlas recommended)
-4. Set up Redis for session management (optional)
-5. Configure reverse proxy (nginx)
-6. Enable SSL/TLS
-7. Set up monitoring and logging
-8. Configure firewall rules
-
-## Testing
+### Using PM2
 
 ```bash
-# Install test dependencies
-npm install --save-dev jest supertest
+# Start with PM2
+npm run pm2:start
 
-# Run tests
-npm test
+# Monitor
+pm2 status
+pm2 logs event-social-backend
+
+# Restart
+npm run pm2:restart
+
+# Stop
+npm run pm2:stop
 ```
 
-## License
+### Using Docker
 
-MIT
+```bash
+# Build image
+npm run docker:build
 
-## Support
+# Start all services
+npm run docker:up
 
-For issues and questions, please open a GitHub issue.
+# Stop all services
+npm run docker:down
+```
+
+## 🛠️ Scripts
+
+- `npm run dev` - Start development server with nodemon
+- `npm start` - Start production server
+- `npm run migrate` - Run database migrations
+- `npm run pm2:start` - Start with PM2 in production
+- `npm run docker:up` - Start Docker services
+- `./scripts/backup-db.sh` - Backup database
+- `./scripts/restore-db.sh <file>` - Restore database
+- `./scripts/health-check.sh` - Check application health
+- `./scripts/deploy.sh` - Deploy to production
+
+## 🔒 Security
+
+- **Authentication**: JWT with refresh tokens
+- **Password Hashing**: bcrypt with configurable rounds
+- **Rate Limiting**: Configurable per endpoint
+- **Input Validation**: express-validator on all inputs
+- **SQL Injection**: Parameterized queries
+- **XSS Protection**: Helmet.js security headers
+- **Privacy**: Location fuzzing (75m default)
+- **Age Verification**: 18+ required
+- **Blocking**: User blocking system
+
+## 📊 Monitoring
+
+- **Health Check**: `GET /api/health`
+- **Logs**: JSON logs in `logs/` directory
+- **PM2 Monitoring**: `pm2 monit`
+- **Docker Logs**: `docker-compose logs -f`
+
+## 🧪 Testing
+
+```bash
+# Run tests (when implemented)
+npm test
+
+# Run linter
+npm run lint
+```
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Commit your changes
+4. Push to the branch
+5. Create a Pull Request
+
+## 📄 License
+
+MIT License - see LICENSE file for details
+
+## 🆘 Support
+
+For issues and questions:
+- GitHub Issues: [Create an issue]
+- Documentation: See docs in this repository
+
+## 📈 Roadmap
+
+- [ ] Comprehensive test suite
+- [ ] Rate limiting per user
+- [ ] Push notifications
+- [ ] Admin dashboard
+- [ ] Analytics and metrics
+- [ ] Email verification
+- [ ] Social media authentication
+- [ ] Event recommendations based on preferences
+
+## 🙏 Acknowledgments
+
+- Eventbrite API for event data
+- PostGIS for geospatial queries
+- Socket.IO for real-time features
+- All open-source dependencies
+
+---
+
+Built with ❤️ by Emscoding

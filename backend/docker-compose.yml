@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=postgresql://postgres:SecurePassword123@db:5432/event_social_db
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=your-production-jwt-secret-change-this
+      - JWT_REFRESH_SECRET=your-production-refresh-secret-change-this
+    depends_on:
+      - db
+      - redis
+    restart: unless-stopped
+    volumes:
+      - ./logs:/app/logs
+
+  db:
+    image: postgis/postgis:14-3.3
+    environment:
+      - POSTGRES_DB=event_social_db
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=SecurePassword123
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
