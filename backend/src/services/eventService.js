@@ -5,7 +5,7 @@ import logger from '../utils/logger.js';
 
 class EventService {
   constructor() {
-    this.baseURL = 'https://www.eventbriteapi.com/v3';
+    this.baseURL = config.eventbrite.apiUrl || 'https://www.eventbriteapi.com/v3';
     this.token = config.eventbrite.apiToken;
   }
 

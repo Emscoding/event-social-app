@@ -30,6 +30,7 @@ const config = {
   // External APIs
   eventbrite: {
     apiToken: process.env.EVENTBRITE_API_TOKEN,
+    apiUrl: 'https://www.eventbriteapi.com/v3',
   },
   
   // Location settings
