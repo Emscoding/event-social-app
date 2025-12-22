@@ -4,8 +4,15 @@
 CREATE EXTENSION IF NOT EXISTS postgis;
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
+-- Schema migrations tracking table
+CREATE TABLE IF NOT EXISTS schema_migrations (
+    id SERIAL PRIMARY KEY,
+    version VARCHAR(50) UNIQUE NOT NULL,
+    applied_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Users table with profile and privacy settings
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     email VARCHAR(255) UNIQUE NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
@@ -31,7 +38,7 @@ CREATE TABLE users (
 );
 
 -- User locations (current location, fuzzed for privacy)
-CREATE TABLE user_locations (
+CREATE TABLE IF NOT EXISTS user_locations (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id UUID REFERENCES users(id) ON DELETE CASCADE,
     location GEOGRAPHY(POINT, 4326) NOT NULL,
@@ -47,7 +54,7 @@ CREATE INDEX idx_user_locations_location ON user_locations USING GIST(location);
 CREATE INDEX idx_user_locations_fuzzed ON user_locations USING GIST(fuzzed_location);
 
 -- Events table (cached from Eventbrite)
-CREATE TABLE events (
+CREATE TABLE IF NOT EXISTS events (
     id VARCHAR(100) PRIMARY KEY, -- Eventbrite event ID
     name VARCHAR(500) NOT NULL,
     description TEXT,
@@ -74,7 +81,7 @@ CREATE INDEX idx_events_location ON events USING GIST(location);
 CREATE INDEX idx_events_start_time ON events(start_time);
 
 -- Event check-ins
-CREATE TABLE event_checkins (
+CREATE TABLE IF NOT EXISTS event_checkins (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id UUID REFERENCES users(id) ON DELETE CASCADE,
     event_id VARCHAR(100) REFERENCES events(id) ON DELETE CASCADE,
@@ -93,7 +100,7 @@ CREATE INDEX idx_checkins_active ON event_checkins(is_active) WHERE is_active = 
 CREATE INDEX idx_checkins_time ON event_checkins(checked_in_at);
 
 -- User relationships (blocking)
-CREATE TABLE user_blocks (
+CREATE TABLE IF NOT EXISTS user_blocks (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     blocker_id UUID REFERENCES users(id) ON DELETE CASCADE,
     blocked_id UUID REFERENCES users(id) ON DELETE CASCADE,
@@ -108,7 +115,7 @@ CREATE INDEX idx_blocks_blocker ON user_blocks(blocker_id);
 CREATE INDEX idx_blocks_blocked ON user_blocks(blocked_id);
 
 -- Messages between users at same event
-CREATE TABLE messages (
+CREATE TABLE IF NOT EXISTS messages (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     sender_id UUID REFERENCES users(id) ON DELETE CASCADE,
     receiver_id UUID REFERENCES users(id) ON DELETE CASCADE,
@@ -130,7 +137,7 @@ CREATE INDEX idx_messages_created ON messages(created_at);
 CREATE INDEX idx_messages_expires ON messages(expires_at) WHERE expires_at IS NOT NULL;
 
 -- Refresh tokens for JWT auth
-CREATE TABLE refresh_tokens (
+CREATE TABLE IF NOT EXISTS refresh_tokens (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id UUID REFERENCES users(id) ON DELETE CASCADE,
     token VARCHAR(500) UNIQUE NOT NULL,
@@ -144,7 +151,7 @@ CREATE INDEX idx_refresh_tokens_user ON refresh_tokens(user_id);
 CREATE INDEX idx_refresh_tokens_expires ON refresh_tokens(expires_at);
 
 -- Audit log for important actions
-CREATE TABLE audit_logs (
+CREATE TABLE IF NOT EXISTS audit_logs (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id UUID REFERENCES users(id) ON DELETE SET NULL,
     action VARCHAR(100) NOT NULL,
