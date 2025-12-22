@@ -24,6 +24,7 @@ export default {
     },
     plugins: [
       "expo-location",
+      "expo-dev-client",
       [
         "@rnmapbox/maps",
         {
@@ -34,6 +35,9 @@ export default {
     extra: {
       apiUrl: process.env.API_URL || 'http://localhost:3000',
       mapboxToken: 'pk.eyJ1IjoiZW1yaWNrayIsImEiOiJjbWpmNGloNHMwbzI2M2Rva2Z1bGlyaDB2In0.C_iBnkx_d5LwTLcnuC1UJg',
+      eas: {
+        projectId: "97ec5537-4a7c-46de-a473-5e73f76173f9"
+      }
     }
   }
 };
